@@ -1,7 +1,30 @@
 name: Go
-on: [push, pull_request]
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: go-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  approval:
+    name: Approve CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    # Opening a PR and manually starting a run need no additional approval.
+    # Configure ci-review with a required reviewer in repository settings.
+    environment:
+      name: ${{ github.event_name == 'pull_request' && github.event.action != 'opened' && 'ci-review' || 'ci-auto' }}
+    steps:
+      - name: Release CI jobs
+        run: echo "CI approved for this revision."
+
   test:
+    needs: approval
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -62,3 +85,19 @@ jobs:
         env:
           POSTGRES_DSN: postgres://hypercube:localtest@127.0.0.1:5432/hypercube_test?sslmode=disable
           MYSQL_DSN: hypercube:localtest@tcp(127.0.0.1:3306)/hypercube_test?parseTime=true&loc=UTC
+
+  ci:
+    name: CI
+    # A rejected approval or skipped test job must not satisfy merge protection.
+    if: ${{ always() }}
+    needs: [approval, test]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    env:
+      JOB_RESULTS: ${{ toJSON(needs.*.result) }}
+    steps:
+      - name: Require every CI job to pass
+        run: |
+          jq -e 'all(.[]; . == "success")' <<< "$JOB_RESULTS"

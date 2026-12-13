@@ -1,0 +1,4 @@
+{
+  "authorization.authentication_required": "Authentication is required.",
+  "authorization.forbidden": "You are not permitted to perform this action."
+}

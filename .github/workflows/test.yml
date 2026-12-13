@@ -1,0 +1,64 @@
+name: Go
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hypercube
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: hypercube_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hypercube -d hypercube_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: hypercube_test
+          MYSQL_USER: hypercube
+          MYSQL_PASSWORD: localtest
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: hypercube-authorization
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/go-hypercube
+          path: go-hypercube
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/hypercube-auth
+          path: hypercube-auth
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/hypercube-ratelimiter-memory
+          path: hypercube-ratelimiter-memory
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/hypercube-ratelimiter-sql
+          path: hypercube-ratelimiter-sql
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/hypercube-ratelimiter-redis
+          path: hypercube-ratelimiter-redis
+      - uses: actions/checkout@v4
+        with:
+          repository: go-hypercube/hypercube-ratelimiter-valkey
+          path: hypercube-ratelimiter-valkey
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: hypercube-authorization/go.mod
+          cache-dependency-path: hypercube-authorization/go.sum
+      - run: go test -race -count=1 ./...
+        working-directory: hypercube-authorization
+        env:
+          POSTGRES_DSN: postgres://hypercube:localtest@127.0.0.1:5432/hypercube_test?sslmode=disable
+          MYSQL_DSN: hypercube:localtest@tcp(127.0.0.1:3306)/hypercube_test?parseTime=true&loc=UTC

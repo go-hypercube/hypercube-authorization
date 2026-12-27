@@ -24,7 +24,7 @@ import (
 	auth "github.com/go-hypercube/hypercube-auth"
 	authorization "github.com/go-hypercube/hypercube-authorization"
 	memorycache "github.com/go-hypercube/hypercube-cache-memory"
-	memoryqueue "github.com/go-hypercube/hypercube-queue-memory"
+	sqlqueue "github.com/go-hypercube/hypercube-queue-sql"
 	memorylimit "github.com/go-hypercube/hypercube-ratelimiter-memory"
 	"github.com/google/uuid"
 	_ "github.com/mattn/go-sqlite3"
@@ -116,16 +116,41 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	defer func() { runErr = errors.Join(runErr, db.Close()) }()
-	a, err := app.New(&app.Options{Config: cfg, Database: db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: slog.Default()})
+	releaseResources := true
+	defer func() {
+		if releaseResources && !errors.Is(runErr, web.ErrHandlersRunning) {
+			runErr = errors.Join(runErr, db.Close())
+		}
+	}()
+	notifications, protector, notificationQueues, err := notificationConfig(cfg, authOptions)
+	if err != nil {
+		return err
+	}
+	queue, err := sqlqueue.New(db, sqlqueue.SQLite)
+	if err != nil {
+		return err
+	}
+	a, err := app.New(&app.Options{Config: cfg, Database: db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: queue, Logger: slog.Default(), JobPayloadEncryption: protector})
 	if err != nil {
 		return err
 	}
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		runErr = errors.Join(runErr, a.Shutdown(ctx))
+		if !releaseResources || errors.Is(runErr, web.ErrHandlersRunning) {
+			return
+		}
+		shutdownErr := a.Shutdown(ctx)
+		if shutdownErr != nil {
+			releaseResources = false
+		}
+		runErr = errors.Join(runErr, shutdownErr)
 	}()
+	if notifications != nil {
+		if err = a.UsePlugin(notifications); err != nil {
+			return err
+		}
+	}
 	if err = a.UsePlugin(authentication, permissions); err != nil {
 		return err
 	}
@@ -138,8 +163,21 @@ func run() (runErr error) {
 		return err
 	}
 	if *migrate {
+		if err = migrateQueue(ctx, queue.Migrate); err != nil {
+			return err
+		}
 		return a.MigrateAllUp(ctx)
 	}
+	stopNotifications := startNotificationWorkers(ctx, stop, a, notificationQueues)
+	defer func() {
+		join, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		err := stopNotifications(join)
+		if errors.Is(err, errNotificationWorkersRunning) {
+			releaseResources = false
+		}
+		runErr = errors.Join(runErr, err)
+	}()
 	access := app.Resolve[*authorization.Service](a)
 	if *seed {
 		for _, name := range []string{"invoices.create", "invoices.view.own", "invoices.view.any", "invoices.update.own", "invoices.update.any"} {

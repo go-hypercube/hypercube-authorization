@@ -20,10 +20,13 @@ import (
 	"github.com/go-hypercube/go-hypercube/config"
 	"github.com/go-hypercube/go-hypercube/database"
 	"github.com/go-hypercube/go-hypercube/i18n"
+	"github.com/go-hypercube/go-hypercube/job/payload"
 	"github.com/go-hypercube/go-hypercube/ratelimiter"
 	"github.com/go-hypercube/go-hypercube/web"
 	auth "github.com/go-hypercube/hypercube-auth"
 	memorycache "github.com/go-hypercube/hypercube-cache-memory"
+	mail "github.com/go-hypercube/hypercube-mail"
+	notification "github.com/go-hypercube/hypercube-notification"
 	memoryqueue "github.com/go-hypercube/hypercube-queue-memory"
 	memorylimit "github.com/go-hypercube/hypercube-ratelimiter-memory"
 	"github.com/stretchr/testify/require"
@@ -76,14 +79,13 @@ func newWebFixture(t *testing.T, override bool) *webFixture {
 	ao.Hasher = testHasher{}
 	ao.Keys = map[string][]byte{"one": []byte(strings.Repeat("k", 32))}
 	ao.ActiveKey = "one"
-	ao.Sender = auth.SenderFunc(func(ctx context.Context, m auth.Message) error {
-		select {
-		case messages <- m:
-			return nil
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	})
+	ao.MailTemplate = func(m auth.Message) (string, string) { messages <- m; return "Auth code", m.Code }
+	mailChannel, err := notification.NewMailChannel(notification.MailChannelOptions{From: mail.Address{Address: "auth@example.com"}, Transport: mail.TransportFunc(func(context.Context, mail.Message) error { return nil })})
+	require.NoError(t, err)
+	notifications, err := notification.New(notification.PluginOptions{Service: notification.Options{Channels: []notification.Channel{mailChannel}, Queue: notification.QueueOptions{Enabled: true}}})
+	require.NoError(t, err)
+	protector, err := payload.New(payload.Options{ActiveKeyID: "test", Keys: map[string][]byte{"test": []byte(strings.Repeat("q", 32))}})
+	require.NoError(t, err)
 	ao.NewRateLimiter = func(_ string, p ratelimiter.Policy) (ratelimiter.Limiter, error) { return memorylimit.New(p) }
 	ap, err := auth.New(ao)
 	require.NoError(t, err)
@@ -100,14 +102,14 @@ func newWebFixture(t *testing.T, override bool) *webFixture {
 		translator, err = i18n.New(i18n.Options{Catalogs: fstest.MapFS{"ar.json": {Data: []byte(`{"authorization.forbidden":"رسالة التطبيق"}`)}}})
 		require.NoError(t, err)
 	}
-	a, err := app.New(&app.Options{Config: cfg, Database: f.db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: f.service.options.Logger, Translator: translator})
+	a, err := app.New(&app.Options{Config: cfg, Database: f.db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: f.service.options.Logger, Translator: translator, JobPayloadEncryption: protector})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		require.NoError(t, a.Shutdown(ctx))
 	})
-	require.NoError(t, a.UsePlugin(zp, ap))
+	require.NoError(t, a.UsePlugin(zp, ap, notifications))
 	wf := &webFixture{fixture: f, application: a}
 	resource := NewResource[testInvoice]()
 	other := NewResource[testInvoice]()

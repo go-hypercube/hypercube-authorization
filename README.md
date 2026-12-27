@@ -243,3 +243,5 @@ CI configures both SQL services. The workspace `test-all.sh` includes this modul
 
 There is no administration UI, public management endpoint, durable audit store,
 policy engine dependency, tenancy or Spatie API compatibility layer.
+
+Shared application cache and queue are optional. Injected resources remain caller-owned. Authorization can run without caching.

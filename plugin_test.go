@@ -16,8 +16,6 @@ import (
 	"github.com/go-hypercube/go-hypercube/event"
 	"github.com/go-hypercube/go-hypercube/ratelimiter"
 	auth "github.com/go-hypercube/hypercube-auth"
-	memorycache "github.com/go-hypercube/hypercube-cache-memory"
-	memoryqueue "github.com/go-hypercube/hypercube-queue-memory"
 	memorylimit "github.com/go-hypercube/hypercube-ratelimiter-memory"
 	"github.com/stretchr/testify/require"
 )
@@ -30,7 +28,7 @@ func newPluginApplication(t *testing.T) (*app.App, *sql.DB, *auth.Plugin) {
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	cfg, err := config.NewEnvConfigFromString("")
 	require.NoError(t, err)
-	a, err := app.New(&app.Options{Config: cfg, Database: db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	a, err := app.New(&app.Options{Config: cfg, Database: db, DatabaseDialect: database.SQLite, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -64,7 +62,8 @@ func TestDefaultPluginLifecycleAndExplicitMigrations(t *testing.T) {
 	require.Zero(t, tables, "registration must not migrate")
 	s := app.Resolve[*Service](a)
 	require.Same(t, app.Resolve[auth.UserDirectory](a), s.options.Users)
-	require.Same(t, a.Cache(), s.options.Cache)
+	require.Nil(t, a.Cache())
+	require.Nil(t, s.options.Cache)
 	require.NotNil(t, s.options.Logger)
 	require.NotSame(t, slog.Default(), s.options.Logger, "plugins inherit a scoped application logger")
 	require.Same(t, s.store, s.options.Store)

@@ -126,7 +126,7 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	queue, err := sqlqueue.New(db, sqlqueue.SQLite)
+	queue, err := sqlqueue.New(db, database.SQLite)
 	if err != nil {
 		return err
 	}

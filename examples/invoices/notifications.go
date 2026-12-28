@@ -21,12 +21,12 @@ func notificationConfig(cfg config.Config, o auth.Options) (*notification.Plugin
 		protector, err := payload.New(payload.Options{})
 		return nil, protector, notification.QueueOptions{}, err
 	}
-	options, err := notification.OptionsFromConfig(cfg, notification.DefaultOptions())
+	options, err := notificationOptions(cfg, notification.DefaultOptions())
 	if err != nil {
 		return nil, nil, notification.QueueOptions{}, err
 	}
 	if o.Email {
-		shared, err := mail.OptionsFromConfig(cfg)
+		shared, err := mailOptions(cfg)
 		if err != nil {
 			return nil, nil, notification.QueueOptions{}, err
 		}
@@ -41,7 +41,7 @@ func notificationConfig(cfg config.Config, o auth.Options) (*notification.Plugin
 		options.Channels = append(options.Channels, channel)
 	}
 	if o.Phone {
-		shared, err := sms.OptionsFromConfig(cfg)
+		shared, err := smsOptions(cfg)
 		if err != nil {
 			return nil, nil, notification.QueueOptions{}, err
 		}
@@ -55,7 +55,7 @@ func notificationConfig(cfg config.Config, o auth.Options) (*notification.Plugin
 		}
 		options.Channels = append(options.Channels, channel)
 	}
-	protector, err := payload.FromConfig(cfg)
+	protector, err := payloadOptions(cfg)
 	if err != nil {
 		return nil, nil, notification.QueueOptions{}, err
 	}

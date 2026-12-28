@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/go-hypercube/go-hypercube/app"
-	"github.com/go-hypercube/go-hypercube/config"
 	"github.com/go-hypercube/go-hypercube/database"
 	"github.com/go-hypercube/go-hypercube/i18n"
 	"github.com/go-hypercube/go-hypercube/job/payload"
@@ -94,15 +93,13 @@ func newWebFixture(t *testing.T, override bool) *webFixture {
 	o.SuperAdminRole = "root"
 	zp, err := New(o)
 	require.NoError(t, err)
-	cfg, err := config.NewEnvConfigFromString("")
-	require.NoError(t, err)
 	translator, err := i18n.New(i18n.Options{})
 	require.NoError(t, err)
 	if override {
 		translator, err = i18n.New(i18n.Options{Catalogs: fstest.MapFS{"ar.json": {Data: []byte(`{"authorization.forbidden":"رسالة التطبيق"}`)}}})
 		require.NoError(t, err)
 	}
-	a, err := app.New(&app.Options{Config: cfg, Database: f.db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: f.service.options.Logger, Translator: translator, JobPayloadEncryption: protector})
+	a, err := app.New(&app.Options{Database: f.db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: memoryqueue.New(), Logger: f.service.options.Logger, Translator: translator, JobPayloadEncryption: protector})
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

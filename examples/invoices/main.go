@@ -94,7 +94,7 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	authOptions, err := auth.OptionsFromConfig(cfg)
+	authOptions, err := authOptions(cfg)
 	if err != nil {
 		return err
 	}
@@ -130,7 +130,7 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	a, err := app.New(&app.Options{Config: cfg, Database: db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: queue, Logger: slog.Default(), JobPayloadEncryption: protector})
+	a, err := app.New(&app.Options{Database: db, DatabaseDialect: database.SQLite, Cache: memorycache.New(), Queue: queue, Logger: slog.Default(), JobPayloadEncryption: protector})
 	if err != nil {
 		return err
 	}
@@ -197,7 +197,11 @@ func run() (runErr error) {
 		}
 		return json.NewEncoder(os.Stdout).Encode(result)
 	}
-	site := web.New(a, web.WithAddress(*address), web.WithDevelopment(true))
+	httpSettings, httpErr := httpOptions(cfg)
+	if httpErr != nil {
+		return httpErr
+	}
+	site := web.New(a, web.WithOptions(httpSettings), web.WithAddress(*address), web.WithDevelopment(true))
 	registerInvoices(site, db, access)
 	return site.Run(ctx)
 }

@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/go-hypercube/go-hypercube v0.0.0
 	github.com/go-hypercube/hypercube-auth v0.0.0
-	github.com/go-hypercube/hypercube-cache-memory v0.0.0-20260806114332-e975c82582c0
+	github.com/go-hypercube/hypercube-cache-memory v0.1.1-0.20261228102121-4894a570f2d4
 	github.com/go-hypercube/hypercube-mail v0.0.0
 	github.com/go-hypercube/hypercube-notification v0.0.0
 	github.com/go-hypercube/hypercube-queue-memory v0.0.0-20261003003617-851cf943d034

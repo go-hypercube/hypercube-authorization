@@ -245,3 +245,6 @@ There is no administration UI, public management endpoint, durable audit store,
 policy engine dependency, tenancy or Spatie API compatibility layer.
 
 Shared application cache and queue are optional. Injected resources remain caller-owned. Authorization can run without caching.
+
+Local CI compatibility: run `make ci-check` before pushing changes. See
+[local CI checks](docs/local-ci.md) for prerequisites, full tests, and logs.

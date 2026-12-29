@@ -4,14 +4,14 @@ go 1.27.3
 
 require (
 	github.com/go-hypercube/go-hypercube v0.0.0
-	github.com/go-hypercube/hypercube-auth v0.0.0
+	github.com/go-hypercube/hypercube-auth v0.0.0-20261229162302-741cb5a674a3
 	github.com/go-hypercube/hypercube-cache-memory v0.1.1-0.20261228102121-4894a570f2d4
-	github.com/go-hypercube/hypercube-mail v0.0.0
-	github.com/go-hypercube/hypercube-notification v0.0.0
+	github.com/go-hypercube/hypercube-mail v0.0.0-20261229160514-ea28020f375e
+	github.com/go-hypercube/hypercube-notification v0.0.0-20261229161904-a227acc7034a
 	github.com/go-hypercube/hypercube-queue-memory v0.0.0-20261003003617-851cf943d034
 	github.com/go-hypercube/hypercube-queue-sql v0.0.0
 	github.com/go-hypercube/hypercube-ratelimiter-memory v0.0.0
-	github.com/go-hypercube/hypercube-sms v0.0.0
+	github.com/go-hypercube/hypercube-sms v0.0.0-20261229160729-d2e28544f47d
 	github.com/go-sql-driver/mysql v1.9.3
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
@@ -38,6 +38,7 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/jonboulle/clockwork v0.5.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
+	github.com/ngrok/sqlmw v0.0.0-20220520173518-97c9c04efc79 // indirect
 	github.com/nicksnyder/go-i18n/v2 v2.7.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/pquerna/otp v1.5.0 // indirect

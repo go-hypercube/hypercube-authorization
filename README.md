@@ -266,3 +266,16 @@ recreate that disposable database and reapply migrations and seeders. Back up an
 needed data first. Startup does not automatically erase or convert existing data.
 Generated IDs increase for successful sequential inserts, but need not be gapless
 or reflect transaction commit order. Upserts retain the existing numeric identity.
+
+## Developer workbench
+
+Call `RegisterInspector(inspector)` before application setup to register this
+module's typed event adapter. Construct the inspector before the app and call
+`inspector.Attach(app)` before `Setup`. The workbench requires an application
+redactor and explicit route authorization; see the core `inspect` package.
+
+Permission, role, super-admin and resource-policy decisions publish bounded scalar
+metadata through `DecisionEvent`. These observations preserve allow/deny and error
+behavior and never retain resource values. Existing committed-change events remain
+post-commit and include their committed revision. The inspector adapter applies
+application redaction to subjects, names and failure text before storage.

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -130,7 +131,9 @@ func (s *Service) CanAll(ctx context.Context, userID string, permissions ...stri
 }
 
 // checkPermissions loads one fresh snapshot per operation, including any/all checks.
-func (s *Service) checkPermissions(ctx context.Context, userID string, all bool, names []string) (bool, error) {
+func (s *Service) checkPermissions(ctx context.Context, userID string, all bool, names []string) (allowed bool, err error) {
+	started := time.Now()
+	defer func() { s.observeDecision(ctx, "permission", userID, names, all, started, allowed, err) }()
 	if len(names) == 0 {
 		return false, fmt.Errorf("%w: permissions required", ErrInvalidInput)
 	}
@@ -215,7 +218,9 @@ func (s *Service) HasAllRoles(ctx context.Context, userID string, roles ...strin
 }
 
 // checkRoles evaluates an explicit any/all set against one fresh snapshot.
-func (s *Service) checkRoles(ctx context.Context, userID string, all bool, names []string) (bool, error) {
+func (s *Service) checkRoles(ctx context.Context, userID string, all bool, names []string) (allowed bool, err error) {
+	started := time.Now()
+	defer func() { s.observeDecision(ctx, "role", userID, names, all, started, allowed, err) }()
 	if len(names) == 0 {
 		return false, fmt.Errorf("%w: roles required", ErrInvalidInput)
 	}
@@ -241,7 +246,9 @@ func (s *Service) checkRoles(ctx context.Context, userID string, all bool, names
 }
 
 // IsSuperAdmin exposes the configured role test for explicit application policies.
-func (s *Service) IsSuperAdmin(ctx context.Context, userID string) (bool, error) {
+func (s *Service) IsSuperAdmin(ctx context.Context, userID string) (allowed bool, err error) {
+	started := time.Now()
+	defer func() { s.observeDecision(ctx, "super_admin", userID, nil, false, started, allowed, err) }()
 	v, err := s.snapshot(ctx, userID)
 	if err != nil {
 		return false, err

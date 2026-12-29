@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/go-hypercube/go-hypercube/i18n"
 	"github.com/go-hypercube/go-hypercube/web"
@@ -59,7 +60,10 @@ func RequirePolicy[T any](resource *Resource[T], load ResourceLoader[T], policy 
 			if err != nil {
 				return authorizationHTTPError(err)
 			}
-			if err = policy(c.Request.Context(), user, value); err != nil {
+			started := time.Now()
+			err = policy(c.Request.Context(), user, value)
+			observePolicy(c, user, started, err)
+			if err != nil {
 				return authorizationHTTPError(err)
 			}
 			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), resource.key, resourceValue[T]{value: value}))

@@ -31,15 +31,15 @@ func Migrations(d database.Dialect) ([]*migration.Migration, error) {
 		token = "UUID()"
 	}
 	up := []string{
-		fmt.Sprintf("CREATE TABLE authorization_state (id INTEGER PRIMARY KEY CHECK (id=1), store_id %s NOT NULL, revision %s NOT NULL)", id, id),
-		fmt.Sprintf("INSERT INTO authorization_state (id,store_id,revision) VALUES (1,%s,%s)", token, token),
-		fmt.Sprintf("CREATE TABLE authorization_roles (id %s PRIMARY KEY, name %s NOT NULL UNIQUE, description TEXT NOT NULL)", id, name),
-		fmt.Sprintf("CREATE TABLE authorization_permissions (id %s PRIMARY KEY, name %s NOT NULL UNIQUE, description TEXT NOT NULL)", id, name),
-		fmt.Sprintf("CREATE TABLE authorization_user_roles (user_id %s NOT NULL, role_id %s NOT NULL, PRIMARY KEY (user_id,role_id), FOREIGN KEY (role_id) REFERENCES authorization_roles(id) ON DELETE CASCADE)", user, id),
+		fmt.Sprintf("CREATE TABLE authorization_state (id %s, singleton INTEGER NOT NULL UNIQUE CHECK (singleton=1), store_id %s NOT NULL, revision %s NOT NULL)", generatedPrimaryKey(d), id, id),
+		fmt.Sprintf("INSERT INTO authorization_state (singleton,store_id,revision) VALUES (1,%s,%s)", token, token),
+		fmt.Sprintf("CREATE TABLE authorization_roles (id %s, public_id %s NOT NULL UNIQUE, name %s NOT NULL UNIQUE, description TEXT NOT NULL)", generatedPrimaryKey(d), id, name),
+		fmt.Sprintf("CREATE TABLE authorization_permissions (id %s, public_id %s NOT NULL UNIQUE, name %s NOT NULL UNIQUE, description TEXT NOT NULL)", generatedPrimaryKey(d), id, name),
+		fmt.Sprintf("CREATE TABLE authorization_user_roles (id %s, user_id %s NOT NULL, role_id BIGINT NOT NULL, UNIQUE (user_id,role_id), FOREIGN KEY (role_id) REFERENCES authorization_roles(id) ON DELETE CASCADE)", generatedPrimaryKey(d), user),
 		"CREATE INDEX authorization_user_roles_role_idx ON authorization_user_roles (role_id)",
-		fmt.Sprintf("CREATE TABLE authorization_user_permissions (user_id %s NOT NULL, permission_id %s NOT NULL, PRIMARY KEY (user_id,permission_id), FOREIGN KEY (permission_id) REFERENCES authorization_permissions(id) ON DELETE CASCADE)", user, id),
+		fmt.Sprintf("CREATE TABLE authorization_user_permissions (id %s, user_id %s NOT NULL, permission_id BIGINT NOT NULL, UNIQUE (user_id,permission_id), FOREIGN KEY (permission_id) REFERENCES authorization_permissions(id) ON DELETE CASCADE)", generatedPrimaryKey(d), user),
 		"CREATE INDEX authorization_user_permissions_permission_idx ON authorization_user_permissions (permission_id)",
-		fmt.Sprintf("CREATE TABLE authorization_role_permissions (role_id %s NOT NULL, permission_id %s NOT NULL, PRIMARY KEY (role_id,permission_id), FOREIGN KEY (role_id) REFERENCES authorization_roles(id) ON DELETE CASCADE, FOREIGN KEY (permission_id) REFERENCES authorization_permissions(id) ON DELETE CASCADE)", id, id),
+		fmt.Sprintf("CREATE TABLE authorization_role_permissions (id %s, role_id BIGINT NOT NULL, permission_id BIGINT NOT NULL, UNIQUE (role_id,permission_id), FOREIGN KEY (role_id) REFERENCES authorization_roles(id) ON DELETE CASCADE, FOREIGN KEY (permission_id) REFERENCES authorization_permissions(id) ON DELETE CASCADE)", generatedPrimaryKey(d)),
 		"CREATE INDEX authorization_role_permissions_permission_idx ON authorization_role_permissions (permission_id)",
 	}
 	if d == database.MySQL {

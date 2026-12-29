@@ -197,7 +197,7 @@ func TestMutationEventsFollowCommitAndDoNotRepeatOnRetry(t *testing.T) {
 	var got []Event
 	sub, err := event.Subscribe[Event](bus.Client("observer"), event.ListenerOptions{Name: "audit"}, func(ctx context.Context, e Event) error {
 		var count int
-		if err := f.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM authorization_roles WHERE id=?", e.RoleID).Scan(&count); err != nil {
+		if err := f.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM authorization_roles WHERE public_id=?", e.RoleID).Scan(&count); err != nil {
 			return err
 		}
 		if count != 1 {

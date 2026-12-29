@@ -65,6 +65,7 @@ func TestSQLIntegration(t *testing.T) {
 				}
 			}
 			apply()
+			assertNumericPrimaryKeys(t, db, test.dialect, "authorization_state", "authorization_roles", "authorization_permissions", "authorization_user_roles", "authorization_user_permissions", "authorization_role_permissions")
 			store, err := NewSQLStore(db, test.dialect)
 			require.NoError(t, err)
 			o := DefaultOptions()

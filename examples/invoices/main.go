@@ -154,7 +154,7 @@ func run() (runErr error) {
 	if err = a.UsePlugin(authentication, permissions); err != nil {
 		return err
 	}
-	if err = a.RegisterMigration(&migration.Migration{MigrationName: "001_invoices", Up: []string{"CREATE TABLE invoices (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL)"}, Down: []string{"DROP TABLE invoices"}}); err != nil {
+	if err = a.RegisterMigration(&migration.Migration{MigrationName: "001_invoices", Up: []string{"CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, public_id TEXT NOT NULL UNIQUE, owner_id BIGINT NOT NULL REFERENCES auth_users(id), status TEXT NOT NULL, notes TEXT NOT NULL)"}, Down: []string{"DROP TABLE invoices"}}); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -212,7 +212,7 @@ func registerInvoices(site *web.Server, db *sql.DB, access *authorization.Servic
 	resource := authorization.NewResource[invoice]()
 	load := func(c *web.Context) (invoice, error) {
 		var v invoice
-		err := db.QueryRowContext(c.Request.Context(), "SELECT id,owner_id,status,notes FROM invoices WHERE id=?", c.Param("id")).Scan(&v.ID, &v.OwnerID, &v.Status, &v.Notes)
+		err := db.QueryRowContext(c.Request.Context(), "SELECT public_id,(SELECT public_id FROM auth_users WHERE id=invoices.owner_id),status,notes FROM invoices WHERE public_id=?", c.Param("id")).Scan(&v.ID, &v.OwnerID, &v.Status, &v.Notes)
 		if errors.Is(err, sql.ErrNoRows) {
 			return invoice{}, web.Abort(404, "Invoice not found.")
 		}
@@ -229,7 +229,7 @@ func registerInvoices(site *web.Server, db *sql.DB, access *authorization.Servic
 			}
 			principal, _ := auth.Current(c.Request.Context())
 			v := invoice{ID: uuid.NewString(), OwnerID: principal.UserID, Status: "draft", Notes: input.Notes}
-			if _, err := db.ExecContext(c.Request.Context(), "INSERT INTO invoices (id,owner_id,status,notes) VALUES (?,?,?,?)", v.ID, v.OwnerID, v.Status, v.Notes); err != nil {
+			if _, err := db.ExecContext(c.Request.Context(), "INSERT INTO invoices (public_id,owner_id,status,notes) VALUES (?,(SELECT id FROM auth_users WHERE public_id=?),?,?)", v.ID, v.OwnerID, v.Status, v.Notes); err != nil {
 				return err
 			}
 			return c.JSON(201, v)
@@ -248,7 +248,7 @@ func registerInvoices(site *web.Server, db *sql.DB, access *authorization.Servic
 			}
 			// Recheck mutable resource state in the write to avoid updating an
 			// invoice whose ownership or draft status changed after policy loading.
-			result, err := db.ExecContext(c.Request.Context(), "UPDATE invoices SET notes=? WHERE id=? AND owner_id=? AND status='draft'", input.Notes, v.ID, v.OwnerID)
+			result, err := db.ExecContext(c.Request.Context(), "UPDATE invoices SET notes=? WHERE public_id=? AND owner_id=(SELECT id FROM auth_users WHERE public_id=?) AND status='draft'", input.Notes, v.ID, v.OwnerID)
 			if err != nil {
 				return err
 			}

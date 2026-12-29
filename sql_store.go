@@ -35,7 +35,7 @@ func NewSQLStore(db *sql.DB, d database.Dialect) (*SQLStore, error) {
 // Version reads authoritative state directly from the primary connection pool.
 func (s *SQLStore) Version(ctx context.Context) (Version, error) {
 	var v Version
-	err := s.db.QueryRowContext(ctx, "SELECT store_id,revision FROM authorization_state WHERE id=1").Scan(&v.StoreID, &v.Revision)
+	err := s.db.QueryRowContext(ctx, "SELECT store_id,revision FROM authorization_state WHERE singleton=1").Scan(&v.StoreID, &v.Revision)
 	return v, sqlError(err)
 }
 
@@ -43,12 +43,12 @@ func (s *SQLStore) Version(ctx context.Context) (Version, error) {
 func (s *SQLStore) Transact(ctx context.Context, fn func(Repository) error) error {
 	return s.transaction(ctx, false, func(r *sqlRepository) error {
 		if s.dialect == database.SQLite {
-			if _, err := r.exec("UPDATE authorization_state SET revision=revision WHERE id=1"); err != nil {
+			if _, err := r.exec("UPDATE authorization_state SET revision=revision WHERE singleton=1"); err != nil {
 				return err
 			}
 		} else {
 			var revision string
-			if err := r.tx.QueryRowContext(ctx, "SELECT revision FROM authorization_state WHERE id=1 FOR UPDATE").Scan(&revision); err != nil {
+			if err := r.tx.QueryRowContext(ctx, "SELECT revision FROM authorization_state WHERE singleton=1 FOR UPDATE").Scan(&revision); err != nil {
 				return err
 			}
 		}
@@ -95,7 +95,7 @@ func (s *SQLStore) Snapshot(ctx context.Context, userID string) (Snapshot, error
 	var out Snapshot
 	err := s.transaction(ctx, true, func(r *sqlRepository) error {
 		out = Snapshot{UserID: userID}
-		if err := r.tx.QueryRowContext(ctx, "SELECT store_id,revision FROM authorization_state WHERE id=1").Scan(&out.Version.StoreID, &out.Version.Revision); err != nil {
+		if err := r.tx.QueryRowContext(ctx, "SELECT store_id,revision FROM authorization_state WHERE singleton=1").Scan(&out.Version.StoreID, &out.Version.Revision); err != nil {
 			return err
 		}
 		var err error
@@ -105,7 +105,7 @@ func (s *SQLStore) Snapshot(ctx context.Context, userID string) (Snapshot, error
 		if out.DirectPermissions, err = r.UserPermissions(userID); err != nil {
 			return err
 		}
-		q := "SELECT p.id,p.name,p.description FROM authorization_permissions p WHERE p.id IN (SELECT permission_id FROM authorization_user_permissions WHERE user_id=" + r.p(1) + " UNION SELECT rp.permission_id FROM authorization_role_permissions rp JOIN authorization_roles ar ON ar.id=rp.role_id JOIN authorization_user_roles ur ON ur.role_id=ar.id WHERE ur.user_id=" + r.p(2) + ")"
+		q := "SELECT p.public_id,p.name,p.description FROM authorization_permissions p WHERE p.id IN (SELECT permission_id FROM authorization_user_permissions WHERE user_id=" + r.p(1) + " UNION SELECT rp.permission_id FROM authorization_role_permissions rp JOIN authorization_roles ar ON ar.id=rp.role_id JOIN authorization_user_roles ur ON ur.role_id=ar.id WHERE ur.user_id=" + r.p(2) + ")"
 		if out.Permissions, err = r.permissions(q, userID, userID); err != nil {
 			return err
 		}
@@ -140,13 +140,13 @@ func (r *sqlRepository) exec(q string, args ...any) (sql.Result, error) {
 // Role retrieves a role by ID.
 func (r *sqlRepository) Role(id string) (Role, error) {
 	var v Role
-	err := r.tx.QueryRowContext(r.ctx, "SELECT id,name,description FROM authorization_roles WHERE id="+r.p(1), id).Scan(&v.ID, &v.Name, &v.Description)
+	err := r.tx.QueryRowContext(r.ctx, "SELECT public_id,name,description FROM authorization_roles WHERE public_id="+r.p(1), id).Scan(&v.ID, &v.Name, &v.Description)
 	return v, sqlError(err)
 }
 
 // Roles returns all roles in deterministic name order.
 func (r *sqlRepository) Roles() ([]Role, error) {
-	return r.roles("SELECT id,name,description FROM authorization_roles")
+	return r.roles("SELECT public_id,name,description FROM authorization_roles")
 }
 
 // roles scans and sorts role records without relying on database locale collation.
@@ -171,13 +171,13 @@ func (r *sqlRepository) roles(q string, args ...any) ([]Role, error) {
 // Permission retrieves a permission by ID.
 func (r *sqlRepository) Permission(id string) (Permission, error) {
 	var v Permission
-	err := r.tx.QueryRowContext(r.ctx, "SELECT id,name,description FROM authorization_permissions WHERE id="+r.p(1), id).Scan(&v.ID, &v.Name, &v.Description)
+	err := r.tx.QueryRowContext(r.ctx, "SELECT public_id,name,description FROM authorization_permissions WHERE public_id="+r.p(1), id).Scan(&v.ID, &v.Name, &v.Description)
 	return v, sqlError(err)
 }
 
 // Permissions returns all permission records in deterministic name order.
 func (r *sqlRepository) Permissions() ([]Permission, error) {
-	return r.permissions("SELECT id,name,description FROM authorization_permissions")
+	return r.permissions("SELECT public_id,name,description FROM authorization_permissions")
 }
 
 // permissions scans and sorts permission records independently of SQL collation.
@@ -210,11 +210,11 @@ func (r *sqlRepository) PutPermission(v Permission) error {
 // put inserts or updates only a record with the same immutable ID.
 func (r *sqlRepository) put(table, id, name, description string) error {
 	var exists int
-	err := r.tx.QueryRowContext(r.ctx, "SELECT 1 FROM authorization_"+table+" WHERE id="+r.p(1), id).Scan(&exists)
+	err := r.tx.QueryRowContext(r.ctx, "SELECT 1 FROM authorization_"+table+" WHERE public_id="+r.p(1), id).Scan(&exists)
 	if err == nil {
-		_, err = r.exec("UPDATE authorization_"+table+" SET name="+r.p(1)+",description="+r.p(2)+" WHERE id="+r.p(3), name, description, id)
+		_, err = r.exec("UPDATE authorization_"+table+" SET name="+r.p(1)+",description="+r.p(2)+" WHERE public_id="+r.p(3), name, description, id)
 	} else if errors.Is(err, sql.ErrNoRows) {
-		_, err = r.exec("INSERT INTO authorization_"+table+" (id,name,description) VALUES ("+r.p(1)+","+r.p(2)+","+r.p(3)+")", id, name, description)
+		_, err = r.exec("INSERT INTO authorization_"+table+" (public_id,name,description) VALUES ("+r.p(1)+","+r.p(2)+","+r.p(3)+")", id, name, description)
 	}
 	return sqlError(err)
 }
@@ -229,7 +229,7 @@ func (r *sqlRepository) DeleteRole(id string) (bool, error) {
 		}
 		changed = changed || deleted
 	}
-	deleted, err := r.deleteRows("roles", "id", id)
+	deleted, err := r.deleteRows("roles", "public_id", id)
 	return changed || deleted, err
 }
 
@@ -243,13 +243,13 @@ func (r *sqlRepository) DeletePermission(id string) (bool, error) {
 		}
 		changed = changed || deleted
 	}
-	deleted, err := r.deleteRows("permissions", "id", id)
+	deleted, err := r.deleteRows("permissions", "public_id", id)
 	return changed || deleted, err
 }
 
 // deleteRows removes records using only fixed internal table/column identifiers.
 func (r *sqlRepository) deleteRows(table, column, id string) (bool, error) {
-	result, err := r.exec("DELETE FROM authorization_"+table+" WHERE "+column+"="+r.p(1), id)
+	result, err := r.exec("DELETE FROM authorization_"+table+" WHERE "+column+"="+r.reference(column, r.p(1)), id)
 	if err != nil {
 		return false, err
 	}
@@ -259,17 +259,17 @@ func (r *sqlRepository) deleteRows(table, column, id string) (bool, error) {
 
 // UserRoles returns a user's assigned roles.
 func (r *sqlRepository) UserRoles(user string) ([]Role, error) {
-	return r.roles("SELECT r.id,r.name,r.description FROM authorization_roles r JOIN authorization_user_roles ur ON ur.role_id=r.id WHERE ur.user_id="+r.p(1), user)
+	return r.roles("SELECT r.public_id,r.name,r.description FROM authorization_roles r JOIN authorization_user_roles ur ON ur.role_id=r.id WHERE ur.user_id="+r.p(1), user)
 }
 
 // UserPermissions returns a user's direct grants.
 func (r *sqlRepository) UserPermissions(user string) ([]Permission, error) {
-	return r.permissions("SELECT p.id,p.name,p.description FROM authorization_permissions p JOIN authorization_user_permissions up ON up.permission_id=p.id WHERE up.user_id="+r.p(1), user)
+	return r.permissions("SELECT p.public_id,p.name,p.description FROM authorization_permissions p JOIN authorization_user_permissions up ON up.permission_id=p.id WHERE up.user_id="+r.p(1), user)
 }
 
 // RolePermissions returns a role's grants.
 func (r *sqlRepository) RolePermissions(role string) ([]Permission, error) {
-	return r.permissions("SELECT p.id,p.name,p.description FROM authorization_permissions p JOIN authorization_role_permissions rp ON rp.permission_id=p.id WHERE rp.role_id="+r.p(1), role)
+	return r.permissions("SELECT p.public_id,p.name,p.description FROM authorization_permissions p JOIN authorization_role_permissions rp ON rp.permission_id=p.id WHERE rp.role_id=(SELECT id FROM authorization_roles WHERE public_id="+r.p(1)+")", role)
 }
 
 // SetUserRoles replaces a user's role assignments.
@@ -290,7 +290,7 @@ func (r *sqlRepository) SetRolePermissions(role string, ids []string) (bool, err
 // set compares sorted IDs before replacing a relation; transaction locking keeps
 // concurrent incremental operations from overwriting one another's changes.
 func (r *sqlRepository) set(table, ownerColumn, targetColumn, owner string, ids []string) (bool, error) {
-	rows, err := r.tx.QueryContext(r.ctx, "SELECT "+targetColumn+" FROM authorization_"+table+" WHERE "+ownerColumn+"="+r.p(1), owner)
+	rows, err := r.tx.QueryContext(r.ctx, "SELECT "+r.publicReference(table, targetColumn)+" FROM authorization_"+table+" WHERE "+ownerColumn+"="+r.reference(ownerColumn, r.p(1)), owner)
 	if err != nil {
 		return false, err
 	}
@@ -315,11 +315,11 @@ func (r *sqlRepository) set(table, ownerColumn, targetColumn, owner string, ids 
 	if slices.Equal(old, want) {
 		return false, nil
 	}
-	if _, err = r.exec("DELETE FROM authorization_"+table+" WHERE "+ownerColumn+"="+r.p(1), owner); err != nil {
+	if _, err = r.exec("DELETE FROM authorization_"+table+" WHERE "+ownerColumn+"="+r.reference(ownerColumn, r.p(1)), owner); err != nil {
 		return false, err
 	}
 	for _, id := range want {
-		if _, err = r.exec("INSERT INTO authorization_"+table+" ("+ownerColumn+","+targetColumn+") VALUES ("+r.p(1)+","+r.p(2)+")", owner, id); err != nil {
+		if _, err = r.exec("INSERT INTO authorization_"+table+" ("+ownerColumn+","+targetColumn+") VALUES ("+r.reference(ownerColumn, r.p(1))+","+r.reference(targetColumn, r.p(2))+")", owner, id); err != nil {
 			return false, err
 		}
 	}
@@ -328,11 +328,11 @@ func (r *sqlRepository) set(table, ownerColumn, targetColumn, owner string, ids 
 
 // ChangeVersion changes the state token in this transaction and returns its identity.
 func (r *sqlRepository) ChangeVersion() (Version, error) {
-	if _, err := r.exec("UPDATE authorization_state SET revision="+r.p(1)+" WHERE id=1", uuid.NewString()); err != nil {
+	if _, err := r.exec("UPDATE authorization_state SET revision="+r.p(1)+" WHERE singleton=1", uuid.NewString()); err != nil {
 		return Version{}, err
 	}
 	var v Version
-	err := r.tx.QueryRowContext(r.ctx, "SELECT store_id,revision FROM authorization_state WHERE id=1").Scan(&v.StoreID, &v.Revision)
+	err := r.tx.QueryRowContext(r.ctx, "SELECT store_id,revision FROM authorization_state WHERE singleton=1").Scan(&v.StoreID, &v.Revision)
 	return v, err
 }
 
@@ -363,4 +363,28 @@ func sqlError(err error) error {
 		return fmt.Errorf("%w: %w", ErrConflict, err)
 	}
 	return err
+}
+
+// reference translates a public role or permission identifier inside the transaction.
+func (r *sqlRepository) reference(column, placeholder string) string {
+	table := ""
+	if column == "role_id" {
+		table = "roles"
+	}
+	if column == "permission_id" {
+		table = "permissions"
+	}
+	if table == "" {
+		return placeholder
+	}
+	return "(SELECT id FROM authorization_" + table + " WHERE public_id=" + placeholder + ")"
+}
+
+// publicReference projects a relation's numeric reference as its public identifier.
+func (r *sqlRepository) publicReference(relation, column string) string {
+	table := "roles"
+	if column == "permission_id" {
+		table = "permissions"
+	}
+	return "(SELECT public_id FROM authorization_" + table + " WHERE id=authorization_" + relation + "." + column + ")"
 }

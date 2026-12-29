@@ -48,6 +48,7 @@ func newFixture(t *testing.T, configure ...func(*Options)) *fixture {
 			require.NoError(t, err)
 		}
 	}
+	assertNumericPrimaryKeys(t, db, database.SQLite, "authorization_state", "authorization_roles", "authorization_permissions", "authorization_user_roles", "authorization_user_permissions", "authorization_role_permissions")
 	store, err := NewSQLStore(db, database.SQLite)
 	require.NoError(t, err)
 	options := DefaultOptions()

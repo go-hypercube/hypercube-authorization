@@ -50,6 +50,9 @@ func (p *Plugin) Register(ctx context.Context, a *plugin.App) (*plugin.Registrat
 		return nil, err
 	}
 	o := p.options
+	if o.Instrumentation == nil {
+		o.Instrumentation = a.Instrumentation()
+	}
 	registration := &plugin.Registration{}
 	if o.Store == nil {
 		var err error

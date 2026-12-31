@@ -11,7 +11,12 @@ import (
 )
 
 // CreateRole creates a uniquely named role with no grants.
-func (s *Service) CreateRole(ctx context.Context, name, description string) (Role, error) {
+func (s *Service) CreateRole(ctx context.Context, name, description string) (telemetryResult0 Role, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "CreateRole")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	v := Role{ID: uuid.NewString(), Name: name, Description: description}
 	if err := validRoleName(name); err != nil {
 		return Role{}, err
@@ -24,7 +29,12 @@ func (s *Service) CreateRole(ctx context.Context, name, description string) (Rol
 }
 
 // UpdateRole changes a role's name and description while preserving its ID.
-func (s *Service) UpdateRole(ctx context.Context, id, name, description string) (Role, error) {
+func (s *Service) UpdateRole(ctx context.Context, id, name, description string) (telemetryResult0 Role, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "UpdateRole")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	v := Role{ID: id, Name: name, Description: description}
 	if err := validRoleName(name); err != nil {
 		return Role{}, err
@@ -46,7 +56,12 @@ func (s *Service) UpdateRole(ctx context.Context, id, name, description string) 
 }
 
 // Role retrieves a role by immutable ID.
-func (s *Service) Role(ctx context.Context, id string) (Role, error) {
+func (s *Service) Role(ctx context.Context, id string) (telemetryResult0 Role, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Role")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	var out Role
 	err := s.store.Transact(ctx, func(r Repository) error {
 		var err error
@@ -57,7 +72,12 @@ func (s *Service) Role(ctx context.Context, id string) (Role, error) {
 }
 
 // Roles lists all roles in case-sensitive name order.
-func (s *Service) Roles(ctx context.Context) ([]Role, error) {
+func (s *Service) Roles(ctx context.Context) (telemetryResult0 []Role, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Roles")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	var out []Role
 	err := s.store.Transact(ctx, func(r Repository) error {
 		var err error
@@ -68,12 +88,22 @@ func (s *Service) Roles(ctx context.Context) ([]Role, error) {
 }
 
 // DeleteRole removes a role and all references; deleting a missing role is harmless.
-func (s *Service) DeleteRole(ctx context.Context, id string) error {
+func (s *Service) DeleteRole(ctx context.Context, id string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "DeleteRole")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.mutate(ctx, Event{Name: "role_deleted", RoleID: id}, func(r Repository) (bool, error) { return r.DeleteRole(id) })
 }
 
 // CreatePermission registers a concrete permission or explicit wildcard pattern.
-func (s *Service) CreatePermission(ctx context.Context, name, description string) (Permission, error) {
+func (s *Service) CreatePermission(ctx context.Context, name, description string) (telemetryResult0 Permission, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "CreatePermission")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	v := Permission{ID: uuid.NewString(), Name: name, Description: description}
 	if err := validPermissionName(name); err != nil {
 		return Permission{}, err
@@ -86,7 +116,12 @@ func (s *Service) CreatePermission(ctx context.Context, name, description string
 }
 
 // UpdatePermission changes a permission's name and description while preserving ID.
-func (s *Service) UpdatePermission(ctx context.Context, id, name, description string) (Permission, error) {
+func (s *Service) UpdatePermission(ctx context.Context, id, name, description string) (telemetryResult0 Permission, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "UpdatePermission")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	v := Permission{ID: id, Name: name, Description: description}
 	if err := validPermissionName(name); err != nil {
 		return Permission{}, err
@@ -108,7 +143,12 @@ func (s *Service) UpdatePermission(ctx context.Context, id, name, description st
 }
 
 // Permission retrieves a permission by immutable ID.
-func (s *Service) Permission(ctx context.Context, id string) (Permission, error) {
+func (s *Service) Permission(ctx context.Context, id string) (telemetryResult0 Permission, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Permission")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	var out Permission
 	err := s.store.Transact(ctx, func(r Repository) error {
 		var err error
@@ -119,7 +159,12 @@ func (s *Service) Permission(ctx context.Context, id string) (Permission, error)
 }
 
 // Permissions lists the complete catalog in case-sensitive name order.
-func (s *Service) Permissions(ctx context.Context) ([]Permission, error) {
+func (s *Service) Permissions(ctx context.Context) (telemetryResult0 []Permission, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Permissions")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	var out []Permission
 	err := s.store.Transact(ctx, func(r Repository) error {
 		var err error
@@ -130,12 +175,22 @@ func (s *Service) Permissions(ctx context.Context) ([]Permission, error) {
 }
 
 // DeletePermission removes a permission and all grants of it, idempotently.
-func (s *Service) DeletePermission(ctx context.Context, id string) error {
+func (s *Service) DeletePermission(ctx context.Context, id string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "DeletePermission")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.mutate(ctx, Event{Name: "permission_deleted", PermissionID: id}, func(r Repository) (bool, error) { return r.DeletePermission(id) })
 }
 
 // RolePermissions lists a role's literal permission grants.
-func (s *Service) RolePermissions(ctx context.Context, id string) ([]Permission, error) {
+func (s *Service) RolePermissions(ctx context.Context, id string) (telemetryResult0 []Permission, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RolePermissions")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	var out []Permission
 	err := s.store.Transact(ctx, func(r Repository) error {
 		if _, err := r.Role(id); err != nil {
@@ -149,48 +204,93 @@ func (s *Service) RolePermissions(ctx context.Context, id string) ([]Permission,
 }
 
 // AssignRole adds a role without replacing existing roles.
-func (s *Service) AssignRole(ctx context.Context, userID, roleID string) error {
+func (s *Service) AssignRole(ctx context.Context, userID, roleID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "AssignRole")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userRoles, userID, []string{roleID}, addAssignment)
 }
 
 // RemoveRole removes one assignment without changing any other roles.
-func (s *Service) RemoveRole(ctx context.Context, userID, roleID string) error {
+func (s *Service) RemoveRole(ctx context.Context, userID, roleID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RemoveRole")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userRoles, userID, []string{roleID}, removeAssignment)
 }
 
 // SyncRoles atomically replaces all of a user's role assignments.
-func (s *Service) SyncRoles(ctx context.Context, userID string, roleIDs []string) error {
+func (s *Service) SyncRoles(ctx context.Context, userID string, roleIDs []string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "SyncRoles")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userRoles, userID, roleIDs, replaceAssignments)
 }
 
 // GrantPermission adds one direct user grant.
-func (s *Service) GrantPermission(ctx context.Context, userID, permissionID string) error {
+func (s *Service) GrantPermission(ctx context.Context, userID, permissionID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "GrantPermission")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userPermissions, userID, []string{permissionID}, addAssignment)
 }
 
 // RevokePermission removes one direct grant; inherited grants are unaffected.
-func (s *Service) RevokePermission(ctx context.Context, userID, permissionID string) error {
+func (s *Service) RevokePermission(ctx context.Context, userID, permissionID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RevokePermission")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userPermissions, userID, []string{permissionID}, removeAssignment)
 }
 
 // SyncPermissions atomically replaces all of a user's direct permission grants.
 // Permissions inherited from roles are unaffected.
-func (s *Service) SyncPermissions(ctx context.Context, userID string, permissionIDs []string) error {
+func (s *Service) SyncPermissions(ctx context.Context, userID string, permissionIDs []string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "SyncPermissions")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, userPermissions, userID, permissionIDs, replaceAssignments)
 }
 
 // GrantRolePermission grants one permission to a role.
-func (s *Service) GrantRolePermission(ctx context.Context, roleID, permissionID string) error {
+func (s *Service) GrantRolePermission(ctx context.Context, roleID, permissionID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "GrantRolePermission")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, rolePermissions, roleID, []string{permissionID}, addAssignment)
 }
 
 // RevokeRolePermission removes one permission from a role.
-func (s *Service) RevokeRolePermission(ctx context.Context, roleID, permissionID string) error {
+func (s *Service) RevokeRolePermission(ctx context.Context, roleID, permissionID string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RevokeRolePermission")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, rolePermissions, roleID, []string{permissionID}, removeAssignment)
 }
 
 // SyncRolePermissions atomically replaces all of a role's grants.
-func (s *Service) SyncRolePermissions(ctx context.Context, roleID string, permissionIDs []string) error {
+func (s *Service) SyncRolePermissions(ctx context.Context, roleID string, permissionIDs []string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "SyncRolePermissions")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.assign(ctx, rolePermissions, roleID, permissionIDs, replaceAssignments)
 }
 

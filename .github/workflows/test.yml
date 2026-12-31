@@ -49,70 +49,89 @@ jobs:
           --health-cmd "mysqladmin ping -h 127.0.0.1"
           --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-authorization
+        uses: actions/checkout@v4
         with:
           path: hypercube-authorization
-      - uses: actions/checkout@v4
+      - name: Checkout go-hypercube
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/go-hypercube
-          ref: 0e19c2738b5843742923d37a437bdf1ff3938c18
+          ref: 330120d09b00101417adf762725944ead25f10aa
           path: go-hypercube
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-auth
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-auth
-          ref: 741cb5a674a3e684ab4e56054cb0749b22c4ea85
+          ref: 85a275b8e439af3b3196f2b58a9267bdaf8e8d87
           path: hypercube-auth
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-ratelimiter-memory
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-ratelimiter-memory
+          ref: 22d0b09098261266978c6e42d7204fc7aed03343
           path: hypercube-ratelimiter-memory
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-ratelimiter-sql
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-ratelimiter-sql
           ref: 5885df64aa10360d196be7d445b4a13d956d5735
           path: hypercube-ratelimiter-sql
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-ratelimiter-redis
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-ratelimiter-redis
+          ref: ab931cf13c00438760712532ed1c6a5c3aa6ec0c
           path: hypercube-ratelimiter-redis
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-ratelimiter-valkey
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-ratelimiter-valkey
+          ref: e17b2111623e4aebf84a92fe4d6110cf812ecd51
           path: hypercube-ratelimiter-valkey
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-notification
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-notification
-          ref: a227acc7034a1afda84e161f551357e17936fb47
+          ref: 78a6998e9179d9d71c497db256d1b1549c7acf83
           path: hypercube-notification
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-mail
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-mail
-          ref: ea28020f375e37f8bb368b53f7e301eb93ef275a
+          ref: 8539b164dbb9973fab88b2606049d04e71f0619c
           path: hypercube-mail
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-sms
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-sms
-          ref: d2e28544f47db78ede3054e7019538b09e93264a
+          ref: 34a64f44790cb9289c6e54786c384127c9a5ab9a
           path: hypercube-sms
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-broadcast
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-broadcast
-          ref: 93be47afe07950a97f01d01f418296870b5d0a32
+          ref: c1aa62cfa069cb8f819c261d7fde531edaf3fa52
           path: hypercube-broadcast
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-broadcast-memory
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-broadcast-memory
+          ref: a7488ff5f8245561cf06a373e34f9852340acedc
           path: hypercube-broadcast-memory
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-queue-sql
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-queue-sql
           ref: b44f101c59f2ded6ec1c2c7f3aa5c42df57ba0ef
           path: hypercube-queue-sql
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-queue-memory
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-queue-memory
           path: hypercube-queue-memory
-      - uses: actions/checkout@v4
+      - name: Checkout hypercube-cache-memory
+        uses: actions/checkout@v4
         with:
           repository: go-hypercube/hypercube-cache-memory
           path: hypercube-cache-memory

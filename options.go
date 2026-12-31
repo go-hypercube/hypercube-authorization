@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/go-hypercube/go-hypercube/observe"
+
 	"github.com/go-hypercube/go-hypercube/cache"
 	"github.com/go-hypercube/go-hypercube/event"
 	auth "github.com/go-hypercube/hypercube-auth"
@@ -13,6 +15,8 @@ import (
 
 // Options configures plugin and standalone services. Start with DefaultOptions.
 type Options struct {
+	// Instrumentation receives value-only operation telemetry; nil disables standalone observation.
+	Instrumentation observe.Instrumentation
 	// Store is required for standalone services. Plugins create a SQL store when
 	// omitted; custom-store owners supply migrations and manage the store lifecycle.
 	Store Store

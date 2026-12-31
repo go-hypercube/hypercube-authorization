@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-hypercube/go-hypercube/i18n"
+	"github.com/go-hypercube/go-hypercube/observe"
 	"github.com/go-hypercube/go-hypercube/web"
 	auth "github.com/go-hypercube/hypercube-auth"
 )
@@ -61,7 +62,26 @@ func RequirePolicy[T any](resource *Resource[T], load ResourceLoader[T], policy 
 				return authorizationHTTPError(err)
 			}
 			started := time.Now()
-			err = policy(c.Request.Context(), user, value)
+			policyCtx, scope := observe.Start(c.Request.Context(), observe.FromContext(c.Request.Context()), observe.Operation{Component: "authorization", Name: "policy", Kind: observe.KindInternal})
+			err = func() (policyErr error) {
+				defer func() {
+					if value := recover(); value != nil {
+						scope.End(observe.Result{Outcome: observe.OutcomeError, ErrorClass: "panic"})
+						panic(value)
+					}
+					outcome := observe.OutcomeSuccess
+					class := observe.Classify(policyErr)
+					if policyErr != nil {
+						outcome = observe.OutcomeError
+						if telemetryErrorIs(policyErr, ErrForbidden) {
+							outcome = "rejected"
+							class = "rejected"
+						}
+					}
+					scope.End(observe.Result{Outcome: outcome, ErrorClass: class})
+				}()
+				return policy(policyCtx, user, value)
+			}()
 			observePolicy(c, user, started, err)
 			if err != nil {
 				return authorizationHTTPError(err)

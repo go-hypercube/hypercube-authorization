@@ -45,7 +45,12 @@ func NewService(options Options) (*Service, error) {
 
 // Inspect returns literal roles, direct and effective grants and the catalog.
 // It never synthesizes grants for super-admins. The result is caller-owned.
-func (s *Service) Inspect(ctx context.Context, userID string) (Snapshot, error) {
+func (s *Service) Inspect(ctx context.Context, userID string) (telemetryResult0 Snapshot, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Inspect")
+	defer telemetryFinish(&telemetryResult1, nil)
+
 	return s.snapshot(ctx, userID)
 }
 
@@ -116,17 +121,32 @@ func validUserID(id string) error {
 }
 
 // Can reports whether a registered concrete permission is authorized.
-func (s *Service) Can(ctx context.Context, userID, permission string) (bool, error) {
+func (s *Service) Can(ctx context.Context, userID, permission string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Can")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkPermissions(ctx, userID, false, []string{permission})
 }
 
 // CanAny reports whether at least one registered concrete permission is authorized.
-func (s *Service) CanAny(ctx context.Context, userID string, permissions ...string) (bool, error) {
+func (s *Service) CanAny(ctx context.Context, userID string, permissions ...string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "CanAny")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkPermissions(ctx, userID, false, permissions)
 }
 
 // CanAll reports whether every registered concrete permission is authorized.
-func (s *Service) CanAll(ctx context.Context, userID string, permissions ...string) (bool, error) {
+func (s *Service) CanAll(ctx context.Context, userID string, permissions ...string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "CanAll")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkPermissions(ctx, userID, true, permissions)
 }
 
@@ -174,19 +194,34 @@ func (s *Service) checkPermissions(ctx context.Context, userID string, all bool,
 }
 
 // Require denies an operation unless the concrete permission is authorized.
-func (s *Service) Require(ctx context.Context, userID, permission string) error {
+func (s *Service) Require(ctx context.Context, userID, permission string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "Require")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	ok, err := s.Can(ctx, userID, permission)
 	return requireAllowed(ok, err)
 }
 
 // RequireAny denies an operation unless at least one permission is authorized.
-func (s *Service) RequireAny(ctx context.Context, userID string, permissions ...string) error {
+func (s *Service) RequireAny(ctx context.Context, userID string, permissions ...string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RequireAny")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	ok, err := s.CanAny(ctx, userID, permissions...)
 	return requireAllowed(ok, err)
 }
 
 // RequireAll denies an operation unless every permission is authorized.
-func (s *Service) RequireAll(ctx context.Context, userID string, permissions ...string) error {
+func (s *Service) RequireAll(ctx context.Context, userID string, permissions ...string) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "RequireAll")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	ok, err := s.CanAll(ctx, userID, permissions...)
 	return requireAllowed(ok, err)
 }
@@ -203,17 +238,32 @@ func requireAllowed(ok bool, err error) error {
 }
 
 // HasRole inspects a literal role assignment, without super-admin bypass.
-func (s *Service) HasRole(ctx context.Context, userID, role string) (bool, error) {
+func (s *Service) HasRole(ctx context.Context, userID, role string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "HasRole")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkRoles(ctx, userID, false, []string{role})
 }
 
 // HasAnyRole reports whether any literal role is assigned.
-func (s *Service) HasAnyRole(ctx context.Context, userID string, roles ...string) (bool, error) {
+func (s *Service) HasAnyRole(ctx context.Context, userID string, roles ...string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "HasAnyRole")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkRoles(ctx, userID, false, roles)
 }
 
 // HasAllRoles reports whether all literal roles are assigned.
-func (s *Service) HasAllRoles(ctx context.Context, userID string, roles ...string) (bool, error) {
+func (s *Service) HasAllRoles(ctx context.Context, userID string, roles ...string) (telemetryResult0 bool, telemetryResult1 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "HasAllRoles")
+	defer telemetryFinish(&telemetryResult1, &telemetryResult0)
+
 	return s.checkRoles(ctx, userID, true, roles)
 }
 
@@ -247,6 +297,11 @@ func (s *Service) checkRoles(ctx context.Context, userID string, all bool, names
 
 // IsSuperAdmin exposes the configured role test for explicit application policies.
 func (s *Service) IsSuperAdmin(ctx context.Context, userID string) (allowed bool, err error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "IsSuperAdmin")
+	defer telemetryFinish(&err, &allowed)
+
 	started := time.Now()
 	defer func() { s.observeDecision(ctx, "super_admin", userID, nil, false, started, allowed, err) }()
 	v, err := s.snapshot(ctx, userID)
@@ -291,6 +346,11 @@ func (s *Service) mutate(ctx context.Context, e Event, fn func(Repository) (bool
 
 // ResetCache invalidates every grant snapshot, including caches on other instances.
 // It is also required after unsupported direct SQL changes to grant records.
-func (s *Service) ResetCache(ctx context.Context) error {
+func (s *Service) ResetCache(ctx context.Context) (telemetryResult0 error) {
+	ctx,
+
+		telemetryFinish := s.beginTelemetry(ctx, "ResetCache")
+	defer telemetryFinish(&telemetryResult0, nil)
+
 	return s.mutate(ctx, Event{Name: "cache_reset"}, func(Repository) (bool, error) { return true, nil })
 }

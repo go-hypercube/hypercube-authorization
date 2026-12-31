@@ -8,8 +8,8 @@ import (
 
 // TestPayloadSettings rejects malformed and duplicate example key data.
 func TestPayloadSettings(t *testing.T) {
-	for _, raw := range []string{`null`, `[]`, `{}`, `{"a":"AA==","a":"AA=="}`, `{"a":1}`, `{"a":"!"}`, `{} {}`} {
-		c, err := config.NewEnvConfigFromString("JOB_PAYLOAD_ACTIVE_KEY_ID=a\nJOB_PAYLOAD_KEYS=" + raw)
+	for _, raw := range []string{`null`, `{}`, `{"a":"AA==","a":"AA=="}`, `{"a":1}`, `{"a":"!"}`, `{} {}`} {
+		c, err := config.NewEnvConfigFromString("APP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nAPP_PREVIOUS_KEYS=" + raw)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/base64"
 	"fmt"
 	"strconv"
 	"strings"
@@ -25,7 +24,7 @@ func authOptions(c config.Config) (auth.Options, error) {
 			*dst = b
 		}
 	}
-	for key, dst := range map[string]*string{"ISSUER": &o.Issuer, "BASE_URL": &o.BaseURL, "WEB_PREFIX": &o.WebPrefix, "API_PREFIX": &o.APIPrefix, "LOGIN_REDIRECT": &o.LoginRedirect, "ACTIVE_KEY": &o.ActiveKey} {
+	for key, dst := range map[string]*string{"ISSUER": &o.Issuer, "BASE_URL": &o.BaseURL, "WEB_PREFIX": &o.WebPrefix, "API_PREFIX": &o.APIPrefix, "LOGIN_REDIRECT": &o.LoginRedirect} {
 		if v, ok := c.Lookup("AUTH_" + key); ok {
 			*dst = v
 		}
@@ -54,24 +53,17 @@ func authOptions(c config.Config) (auth.Options, error) {
 	if err := readRateLimitConfig(&o, c); err != nil {
 		return o, err
 	}
-	o.Keys = map[string][]byte{}
-	if v, ok := c.Lookup("AUTH_KEYS"); ok {
-		for _, item := range strings.Split(v, ",") {
-			id, value, ok := strings.Cut(strings.TrimSpace(item), ":")
-			if !ok {
-				return o, fmt.Errorf("AUTH_KEYS: expected id:base64")
-			}
-			key, e := base64.StdEncoding.DecodeString(value)
-			if e != nil {
-				return o, e
-			}
-			o.Keys[id] = key
-		}
+	ring, err := config.AppKeys(c)
+	if err != nil {
+		return o, err
 	}
-	if o.ActiveKey == "" && len(o.Keys) == 1 {
-		for id := range o.Keys {
-			o.ActiveKey = id
-		}
+	o.EncryptionKeys, err = ring.Derive("auth-encryption")
+	if err != nil {
+		return o, err
+	}
+	o.ProofKeys, err = ring.Derive("auth-proof")
+	if err != nil {
+		return o, err
 	}
 	lookup := func(k string) string { v, _ := c.Lookup("AUTH_" + k); return v }
 	enabled := map[string]bool{}

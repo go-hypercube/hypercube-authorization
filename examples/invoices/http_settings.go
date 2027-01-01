@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/base64"
 	"fmt"
 	"strconv"
 	"time"
@@ -47,12 +46,14 @@ func httpOptions(c config.Config) (web.Options, error) {
 		}
 		o.Development = b
 	}
-	if v, ok := c.Lookup("APP_KEY"); ok {
-		key, err := base64.StdEncoding.DecodeString(v)
-		if err != nil {
-			return o, fmt.Errorf("APP_KEY: %w", err)
-		}
-		o.CSRFKey = key
+	ring, err := config.AppKeys(c)
+	if err != nil {
+		return o, err
 	}
+	o.CSRFKeys, err = ring.Derive("csrf")
+	if err != nil {
+		return o, err
+	}
+
 	return o, nil
 }
